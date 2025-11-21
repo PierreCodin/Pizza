@@ -6,10 +6,6 @@ from bs4 import BeautifulSoup
 
 AMAZON_URL = "https://www.amazon.it/-/en/gp/product/B0DTKCCFMK/ref=ox_sc_saved_image_1"
 TARGET_PRICE = float(os.getenv("TARGET_PRICE", 39.8))
-
-# Intervalle entre vérifications – tu peux descendre jusqu’à 10 sec max.
-CHECK_INTERVAL = float(os.getenv("CHECK_INTERVAL", 12))
-
 DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK")
 
 USER_AGENTS = [
@@ -28,7 +24,7 @@ def get_price():
 
         r = requests.get(AMAZON_URL, headers=headers, timeout=6)
         
-        # Si Amazon bloque → captcha → retour None
+        # Amazon bloque parfois → captcha
         if "automated access" in r.text.lower() or "captcha" in r.text.lower():
             print("⚠️ Amazon a renvoyé un CAPTCHA. Pause 20 sec...")
             time.sleep(20)
@@ -67,8 +63,8 @@ def send_discord_message(price):
 
 if __name__ == "__main__":
     print("🚀 Ultra-Fast Amazon Price Sniper démarré !")
+    print("⏱️ Check semi-random toutes les 10 à 14 secondes")
     print(f"🎯 Prix cible : {TARGET_PRICE}€")
-    print(f"⏱️ Check toutes les {CHECK_INTERVAL} secondes")
 
     last_good_price = None
 
@@ -76,11 +72,12 @@ if __name__ == "__main__":
         price = get_price()
         print(f"🔎 Prix détecté : {price}")
 
-        if price and price != last_good_price:  # évite spam
+        if price and price != last_good_price:  # évite le spam
             last_good_price = price
 
         if price is not None and price <= TARGET_PRICE:
             send_discord_message(price)
-            time.sleep(3)  # Mini pause anti-spam
+            time.sleep(3)  # mini pause anti-spam
 
-        time.sleep(CHECK_INTERVAL)
+        # 🔥 Option C : intervalle aléatoire ultra rapide (10 ↔ 14s)
+        time.sleep(random.uniform(10, 14))
